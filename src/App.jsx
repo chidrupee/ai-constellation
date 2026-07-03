@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { Box } from '@mui/material';
 import { getTheme } from './theme';
@@ -7,10 +7,23 @@ import ConversationPanel from './components/ConversationPanel';
 import VisualWorkspace from './components/VisualWorkspace';
 import QuestionInput from './components/QuestionInput';
 
+const LOADING_STEPS = [
+  'Parsing query intent...',
+  'Retrieving from database...',
+  'Running analytics engine...',
+  'Generating narrative insights...',
+  'Rendering charts and tables...',
+  'Finalising response...',
+];
+
 export default function App() {
   const [mode, setMode] = useState('light');
   const [messages, setMessages] = useState([]);
   const [activeQuestion, setActiveQuestion] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState(0);
+  const [loadingPrompt, setLoadingPrompt] = useState('');
+  const stepTimerRef = useRef(null);
 
   const theme = useMemo(() => getTheme(mode), [mode]);
   const toggleMode = () => setMode((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -20,9 +33,37 @@ export default function App() {
     setActiveQuestion(null);
   };
 
+  // Simulate streaming loading steps
+  const startLoadingSequence = (prompt) => {
+    setIsLoading(true);
+    setLoadingPrompt(prompt);
+    setLoadingStep(0);
+    let step = 0;
+    stepTimerRef.current = setInterval(() => {
+      step += 1;
+      if (step < LOADING_STEPS.length) {
+        setLoadingStep(step);
+      } else {
+        clearInterval(stepTimerRef.current);
+      }
+    }, 600);
+  };
+
+  const stopLoadingSequence = () => {
+    clearInterval(stepTimerRef.current);
+    setIsLoading(false);
+    setLoadingStep(0);
+    setLoadingPrompt('');
+  };
+
   const handleSelectQuestion = (questionData) => {
-    setMessages((prev) => [...prev, questionData]);
-    setActiveQuestion(questionData);
+    startLoadingSequence(questionData.prompt);
+    // Simulate network delay then reveal answer
+    setTimeout(() => {
+      stopLoadingSequence();
+      setMessages((prev) => [...prev, questionData]);
+      setActiveQuestion(questionData);
+    }, LOADING_STEPS.length * 600 + 400);
   };
 
   const handleSendCustom = (text) => {
@@ -56,8 +97,12 @@ export default function App() {
       sqlCode: `-- Auto-generated SQL\nSELECT * FROM enterprise_data_lake\nWHERE query_context LIKE '%${text.replace(/'/g, "''")}%'\nLIMIT 100;`,
     };
 
-    setMessages((prev) => [...prev, customQuestion]);
-    setActiveQuestion(customQuestion);
+    startLoadingSequence(text);
+    setTimeout(() => {
+      stopLoadingSequence();
+      setMessages((prev) => [...prev, customQuestion]);
+      setActiveQuestion(customQuestion);
+    }, LOADING_STEPS.length * 600 + 400);
   };
 
   const isDark = mode === 'dark';
@@ -85,15 +130,15 @@ export default function App() {
             gap: '12px',
             padding: '0 12px 12px 12px',
             overflow: 'hidden',
-            justifyContent: activeQuestion ? 'flex-start' : 'center',
+            justifyContent: (activeQuestion || isLoading) ? 'flex-start' : 'center',
           }}
         >
           {/* Chat Feed + Input */}
           <Box
             sx={{
-              width: activeQuestion ? '42%' : '100%',
-              maxWidth: activeQuestion ? 'none' : '800px',
-              minWidth: activeQuestion ? '340px' : 'auto',
+              width: (activeQuestion || isLoading) ? '42%' : '100%',
+              maxWidth: (activeQuestion || isLoading) ? 'none' : '800px',
+              minWidth: (activeQuestion || isLoading) ? '340px' : 'auto',
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',
@@ -101,16 +146,25 @@ export default function App() {
               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             }}
           >
-            <ConversationPanel messages={messages} isDark={isDark} />
+            <ConversationPanel
+              messages={messages}
+              isDark={isDark}
+              onMessageClick={setActiveQuestion}
+              isLoading={isLoading}
+              loadingStep={loadingStep}
+              loadingSteps={LOADING_STEPS}
+              loadingPrompt={loadingPrompt}
+            />
             <QuestionInput
               onSelectQuestion={handleSelectQuestion}
               onSendCustom={handleSendCustom}
               isDark={isDark}
+              disabled={isLoading}
             />
           </Box>
 
           {/* Visual Workspace */}
-          {activeQuestion && (
+          {(activeQuestion || isLoading) && (
             <Box
               sx={{
                 flex: 1,
@@ -120,7 +174,7 @@ export default function App() {
                 animation: 'fadeIn 0.4s ease-out forwards',
               }}
             >
-              <VisualWorkspace activeQuestion={activeQuestion} isDark={isDark} />
+              <VisualWorkspace activeQuestion={activeQuestion} isDark={isDark} isLoading={isLoading} />
             </Box>
           )}
         </Box>
