@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Typography, TextField, IconButton, Chip } from '@mui/material';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import { mockQuestions } from '../mockData';
 
 const bg = (isDark) => (isDark ? '#1e1e1e' : '#ffffff');
 const border = (isDark) => (isDark ? '#2a2a2a' : '#e8e7e2');
@@ -9,19 +8,30 @@ const textPrimary = (isDark) => (isDark ? '#ffffff' : '#1a1a1a');
 const textSecondary = (isDark) => (isDark ? '#e0e0e0' : '#6b7280');
 const subtleBg = (isDark) => (isDark ? '#252525' : '#f8f8f5');
 
-export default function QuestionInput({ onSelectQuestion, onSendCustom, isDark }) {
+const suggestedPrompts = [
+  {
+    id: 'sample-q1',
+    label: 'Revenue by region',
+    prompt: 'What is the quarterly revenue performance by region in 2025?',
+  },
+  {
+    id: 'sample-q2',
+    label: 'MAU growth',
+    prompt: 'Show the monthly active user (MAU) growth over the last 12 months.',
+  },
+  {
+    id: 'sample-q3',
+    label: 'Adoption vs churn',
+    prompt: 'Compare product adoption vs customer churn risk across customer segments.',
+  },
+];
+
+export default function QuestionInput({ onSendCustom, isDark, disabled }) {
   const [inputValue, setInputValue] = useState('');
 
   const handleSend = () => {
-    if (!inputValue.trim()) return;
-    const matched = mockQuestions.find((q) =>
-      q.prompt.toLowerCase().includes(inputValue.trim().toLowerCase())
-    );
-    if (matched) {
-      onSelectQuestion(matched);
-    } else {
-      onSendCustom(inputValue.trim());
-    }
+    if (!inputValue.trim() || disabled) return;
+    onSendCustom(inputValue.trim());
     setInputValue('');
   };
 
@@ -65,11 +75,12 @@ export default function QuestionInput({ onSelectQuestion, onSendCustom, isDark }
           Suggested
         </Typography>
         <Box sx={{ display: 'flex', gap: '5px', overflowX: 'auto', paddingBottom: '1px', '&::-webkit-scrollbar': { height: '2px' } }}>
-          {mockQuestions.map((q) => (
+          {suggestedPrompts.map((q) => (
             <Chip
               key={q.id}
-              label={q.shortLabel || q.prompt}
-              onClick={() => setInputValue(q.prompt)}
+              label={q.label}
+              disabled={disabled}
+              onClick={() => !disabled && onSendCustom(q.prompt)}
               size="small"
               sx={{
                 backgroundColor: subtleBg(isDark),
@@ -101,6 +112,7 @@ export default function QuestionInput({ onSelectQuestion, onSendCustom, isDark }
           fullWidth
           multiline
           maxRows={3}
+          disabled={disabled}
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -121,7 +133,7 @@ export default function QuestionInput({ onSelectQuestion, onSendCustom, isDark }
         />
         <IconButton
           onClick={handleSend}
-          disabled={!canSend}
+          disabled={disabled || !canSend}
           sx={{
             width: '26px',
             height: '26px',

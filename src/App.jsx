@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { Box } from '@mui/material';
 import { getTheme } from './theme';
@@ -6,6 +6,8 @@ import Header from './components/Header';
 import ConversationPanel from './components/ConversationPanel';
 import VisualWorkspace from './components/VisualWorkspace';
 import QuestionInput from './components/QuestionInput';
+import { runNarrativeQuery } from './utils/api';
+import { buildQuestionFromBackendResponse } from './utils/transformBackendResponse';
 
 const LOADING_STEPS = [
   'Parsing query intent...',
@@ -56,54 +58,34 @@ export default function App() {
     setLoadingPrompt('');
   };
 
-  const handleSelectQuestion = (questionData) => {
-    startLoadingSequence(questionData.prompt);
-    // Simulate network delay then reveal answer
-    setTimeout(() => {
-      stopLoadingSequence();
+  const submitPrompt = async (prompt) => {
+    const cleanedPrompt = prompt.trim();
+    if (!cleanedPrompt) return;
+
+    const jobId = `job-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    startLoadingSequence(cleanedPrompt);
+
+    try {
+      const backendResponse = await runNarrativeQuery(cleanedPrompt, jobId);
+      const questionData = buildQuestionFromBackendResponse(cleanedPrompt, backendResponse, jobId);
       setMessages((prev) => [...prev, questionData]);
       setActiveQuestion(questionData);
-    }, LOADING_STEPS.length * 600 + 400);
+    } catch (error) {
+      const fallbackQuestion = buildQuestionFromBackendResponse(cleanedPrompt, {
+        answer: `The backend could not answer this request. ${error.message}`,
+        artifacts: {},
+      }, jobId);
+      setMessages((prev) => [...prev, fallbackQuestion]);
+      setActiveQuestion(fallbackQuestion);
+    } finally {
+      stopLoadingSequence();
+    }
   };
 
   const handleSendCustom = (text) => {
-    const customQuestion = {
-      id: 'custom-' + Date.now(),
-      prompt: text,
-      shortLabel: 'Custom Query',
-      chartType: 'bar',
-      chartData: [
-        { region: 'Q1', Q1: 10, Q2: 12 },
-        { region: 'Q2', Q1: 15, Q2: 18 },
-        { region: 'Q3', Q1: 14, Q2: 20 },
-      ],
-      tableData: {
-        headers: ['Metric', 'Value A', 'Value B'],
-        rows: [
-          ['Q1', '10', '12'],
-          ['Q2', '15', '18'],
-          ['Q3', '14', '20'],
-        ],
-      },
-      showTableInChat: false,
-      narrative: `Analyzing: "${text}". The underlying trend indicates positive growth potential across primary dimensions. Review the Visuals Workspace for the generated data structures and insights.`,
-      structuredInsights: [
-        {
-          category: 'Synthesized Insight',
-          title: 'Ad-hoc Inquiry',
-          description: `You asked: "${text}". The system processed the NLP intent and mapped it to existing data dimensions.`,
-        },
-      ],
-      sqlCode: `-- Auto-generated SQL\nSELECT * FROM enterprise_data_lake\nWHERE query_context LIKE '%${text.replace(/'/g, "''")}%'\nLIMIT 100;`,
-    };
-
-    startLoadingSequence(text);
-    setTimeout(() => {
-      stopLoadingSequence();
-      setMessages((prev) => [...prev, customQuestion]);
-      setActiveQuestion(customQuestion);
-    }, LOADING_STEPS.length * 600 + 400);
+    submitPrompt(text);
   };
+
 
   const isDark = mode === 'dark';
 
@@ -156,7 +138,6 @@ export default function App() {
               loadingPrompt={loadingPrompt}
             />
             <QuestionInput
-              onSelectQuestion={handleSelectQuestion}
               onSendCustom={handleSendCustom}
               isDark={isDark}
               disabled={isLoading}
