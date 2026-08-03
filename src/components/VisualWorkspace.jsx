@@ -68,7 +68,9 @@ function WorkspaceSkeleton({ isDark }) {
       {sk('60%', 14)}
       {sk('100%', 260)}
       <Box sx={{ display: 'flex', gap: '10px' }}>
-        {[1, 2, 3].map(i => sk(`${[33, 40, 27][i - 1]}%`, 10))}
+        {[1, 2, 3].map((i) => (
+          <Box key={`ws-skel-${i}`}>{sk(`${[33, 40, 27][i - 1]}%`, 10)}</Box>
+        ))}
       </Box>
     </Box>
   );
@@ -297,8 +299,11 @@ export default function VisualWorkspace({ activeQuestion, isDark, isLoading }) {
               <Tabs
                 value={tabIndex}
                 onChange={(_, v) => setTabIndex(v)}
-                TabIndicatorProps={{ style: { background: 'linear-gradient(90deg, #334155, #475569)', height: '2px' } }}
-                sx={{ paddingLeft: '6px', minHeight: '36px' }}
+                sx={{
+                  paddingLeft: '6px',
+                  minHeight: '36px',
+                  '& .MuiTabs-indicator': { background: 'linear-gradient(90deg, #334155, #475569)', height: '2px' },
+                }}
               >
                 {tabDefs.map((t) => (
                   <Tab key={t.label} label={<TabIcon icon={t.icon} label={t.label} />} sx={tabSx} />

@@ -1,7 +1,8 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+const API_BASE_URL = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : '';
 
 export async function runNarrativeQuery(prompt, jobId) {
-  const response = await fetch(`${API_BASE_URL}/run`, {
+  const url = API_BASE_URL ? `${API_BASE_URL}/run` : '/run';
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
