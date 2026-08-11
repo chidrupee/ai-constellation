@@ -108,8 +108,8 @@ export default function DataTable({
     return result;
   }, [rows, order, orderBy, filters]);
 
-  const handleDownload = () => {
-    exportToExcel(headers, filteredAndSortedRows.map(r => r.row), filename || title || 'table-data');
+  const handleDownload = async () => {
+    await exportToExcel(headers, filteredAndSortedRows.map(r => r.row), filename || title || 'table-data');
   };
 
   return (

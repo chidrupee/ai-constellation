@@ -1,26 +1,83 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import jsPDF from 'jspdf';
 
 /**
- * Export table data as an Excel (.xlsx) file.
+ * Export table data as an Excel (.xlsx) file using ExcelJS.
+ *
+ * @param {string[]} headers   - Column header labels
+ * @param {Array[]}  rows      - 2-D array of row values
+ * @param {string}   filename  - Output filename (without extension)
  */
-export function exportToExcel(headers, rows, filename = 'export') {
-  const wsData = [headers, ...rows];
-  const ws = XLSX.utils.aoa_to_sheet(wsData);
+export async function exportToExcel(headers, rows, filename = 'export') {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'PerformIQ+';
+  workbook.created = new Date();
 
-  // Auto-size columns
-  const colWidths = headers.map((h, i) => {
+  const worksheet = workbook.addWorksheet('Data');
+
+  // ── Header row ────────────────────────────────────────────────────────────
+  worksheet.columns = headers.map((header, i) => {
     const maxLen = Math.max(
-      String(h).length,
+      String(header).length,
       ...rows.map(r => String(r[i] ?? '').length)
     );
-    return { wch: Math.min(maxLen + 4, 40) };
+    return {
+      header,
+      key: `col_${i}`,
+      width: Math.min(maxLen + 4, 40),
+    };
   });
-  ws['!cols'] = colWidths;
 
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Data');
-  XLSX.writeFile(wb, `${filename}.xlsx`);
+  // Style the header row
+  const headerRow = worksheet.getRow(1);
+  headerRow.eachCell(cell => {
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF1E3A8A' }, // deep blue
+    };
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    cell.border = {
+      bottom: { style: 'thin', color: { argb: 'FFAAAAAA' } },
+    };
+  });
+  headerRow.height = 22;
+
+  // ── Data rows ─────────────────────────────────────────────────────────────
+  rows.forEach((row, rIdx) => {
+    const dataRow = worksheet.addRow(
+      headers.reduce((acc, _, i) => {
+        acc[`col_${i}`] = row[i] ?? '';
+        return acc;
+      }, {})
+    );
+
+    // Alternating row fill
+    const bgColor = rIdx % 2 === 0 ? 'FFF4F8FF' : 'FFFFFFFF';
+    dataRow.eachCell({ includeEmpty: true }, cell => {
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: bgColor },
+      };
+      cell.alignment = { vertical: 'middle', wrapText: false };
+    });
+  });
+
+  // ── Write to buffer and trigger browser download ───────────────────────────
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${filename}.xlsx`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
 }
 
 /**

@@ -80,6 +80,43 @@ function WorkspaceSkeleton({ isDark }) {
 function ChartSection({ activeQuestion, isDark }) {
   if (!activeQuestion) return null;
 
+  // ── Backend-generated chart HTML (from the Chart Agent) ────────────────────
+  if (activeQuestion.chartHtml) {
+    return (
+      <AnimatedSection delay={0}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: textPrimary(isDark), fontSize: '14px' }}>
+            {activeQuestion.shortLabel}
+          </Typography>
+          <Box
+            sx={{
+              width: '100%',
+              height: 420,
+              backgroundColor: bg(isDark),
+              border: `1px solid ${border(isDark)}`,
+              borderRadius: '10px',
+              overflow: 'hidden',
+            }}
+          >
+            <iframe
+              title="Backend Chart"
+              srcDoc={activeQuestion.chartHtml}
+              sandbox="allow-scripts allow-same-origin"
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                borderRadius: '10px',
+                backgroundColor: isDark ? '#1e1e1e' : '#ffffff',
+              }}
+            />
+          </Box>
+        </Box>
+      </AnimatedSection>
+    );
+  }
+
+  // ── Recharts fallback (when backend doesn't return chart HTML) ─────────────
   if (activeQuestion.chartType === 'bar') {
     return (
       <AnimatedSection delay={0}>

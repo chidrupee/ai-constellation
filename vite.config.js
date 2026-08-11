@@ -17,6 +17,13 @@ export default defineConfig({
         secure: false,
         rewrite: (path) => path,
       },
+      // Proxy the /health endpoint for backend health checks.
+      '/health': {
+        target: backendUrl,
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path,
+      },
     },
   },
 })

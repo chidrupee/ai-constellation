@@ -14,13 +14,13 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.1.1",
     "@mui/material": "^9.1.2",
+    "exceljs": "^4.4.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.22.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "recharts": "^3.9.0",
-    "xlsx": "^0.18.5"
+    "recharts": "^3.9.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",
